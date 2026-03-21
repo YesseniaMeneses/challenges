@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: client
+
+  r2dbc:
+    url: r2dbc:postgresql://localhost:5432/customerdb
+    username: user
+    password: p@$$w0rD
+    properties:
+      schema: customer

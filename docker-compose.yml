@@ -1,0 +1,49 @@
+version: '3'
+services:
+  client:
+    build:
+      context: client
+      dockerfile: Dockerfile
+    image: client:latest
+    ports:
+      - 8888:8888
+    depends_on:
+      customerdb:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://customerdb:${PORT}/${DATABASE}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=${USER}
+      - SPRING_DATASOURCE_PASSWORD=${PASSWORD}
+      - SPRING_DATASOURCE_INITIALIZATION_MODE=always
+      - SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT=60000
+      - SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=5
+      #- SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT=org.hibernate.dialect.MySQLDialect
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      #- SPRING_RABBITMQ_HOST=rabbitmq
+    networks:
+      - client
+  customerdb:
+    image: postgres:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - MYSQL_DATABASE=${DATABASE}
+      - MYSQL_USER=${USER}
+      - MYSQL_ROOT_PASSWORD=${ROOT_PASSWORD}
+      - MYSQL_PASSWORD=${PASSWORD}
+    ports:
+      - ${PORT}:${PORT}
+    volumes:
+      - customerdb-data:/var/lib/postgresql/data
+    networks:
+      - client
+    healthcheck:
+      test: [ "CMD", "postgresqladmin" ,"ping", "-h", "customerdb" ]
+      retries: 10
+      interval: 3s
+      timeout: 30s
+networks:
+  client:
+volumes:
+  customerdb-data:
